@@ -249,9 +249,19 @@ def test_gemini_key_works_and_falls_back_when_the_quota_is_over(monkeypatch):
     def post(url, **k):
         calls.append(url); ok = "lite" in url; q = httpx.Request("POST", url); assert k["headers"]["x-goog-api-key"] == "g"
         return httpx.Response(200 if ok else 429, request=q, json={"candidates": [{"content": {"parts": [{"text": "x", "thought": True}, {"text": '{"messages": ["א"]}'}]}}]})
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False); monkeypatch.setenv("GEMINI_API_KEY", "g"); monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False); monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False); monkeypatch.setenv("GEMINI_API_KEY", "g"); monkeypatch.setattr(httpx, "post", post)
     assert brain.ask_llm("s", "u") == {"messages": ["א"]} and len(calls) == 2 and "3.8-flash:" in calls[0]
     monkeypatch.setenv("ANTHROPIC_API_KEY", "a"); monkeypatch.setattr(brain, "ask_claude", lambda s, u: '{"c": 1}'); assert brain.ask_llm("s", "u") == {"c": 1}
+
+def test_openai_key_comes_first_and_falls_back_to_the_second_model(monkeypatch):
+    import httpx
+    calls = []
+    def post(url, **k):
+        calls.append(k["json"]["model"]); q = httpx.Request("POST", url)
+        assert url == "https://api.openai.com/v1/chat/completions" and k["headers"]["Authorization"] == "Bearer o"
+        return httpx.Response(200 if len(calls) > 1 else 429, request=q, json={"choices": [{"message": {"content": '{"messages": ["א"]}'}}]})
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "a"); monkeypatch.setenv("OPENAI_API_KEY", " o "); monkeypatch.setattr(httpx, "post", post)
+    assert brain.ask_llm("s", "u") == {"messages": ["א"]} and calls == ["gpt-6.1-terra", "gpt-6-luna"]
 
 def test_preview_uses_her_own_words_and_hides_what_is_off_limits(monkeypatch):
     seen = []

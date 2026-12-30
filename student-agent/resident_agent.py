@@ -222,7 +222,7 @@ def build_agent(answers, token, brain, arena_url, secret=""):
         no = off_limits(a)
         try: return {"messages": [x for x in (str(x)[:400] for x in brain.sample(persona_text(a), voice_text(a), no)) if not blocked(x, no)][:3]}
         except Exception as e:
-            print(f"preview failed: {type(e).__name__}: {e}"); raise HTTPException(502, "ה-AI לא ענה. בדקי ב-Vercel את המפתח (GEMINI_API_KEY או ANTHROPIC_API_KEY). המפתח נכון? אולי נגמרה היתרה או המכסה היומית.")
+            print(f"preview failed: {type(e).__name__}: {e}"); raise HTTPException(502, "ה-AI לא ענה. בדקי ב-Vercel את המפתח (OPENAI_API_KEY, ANTHROPIC_API_KEY או GEMINI_API_KEY). המפתח נכון? אולי נגמרה היתרה או המכסה היומית.")
 
     @app.post("/connect")
     def connect(body: dict, request: Request):

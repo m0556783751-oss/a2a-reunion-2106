@@ -13,5 +13,5 @@
 ## פריסה ב-Vercel
 1. Fork לריפו, ואז Add New Project ← ייבוא ה-Fork.
 2. **Root Directory: `student-agent`**.
-3. Environment Variables: `AGENT_TOKEN` (סיסמה ארוכה שאת ממציאה) ומפתח AI אחד: `GEMINI_API_KEY` או `ANTHROPIC_API_KEY`.
+3. Environment Variables: `AGENT_TOKEN` (סיסמה ארוכה שאת ממציאה) ומפתח AI אחד: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` או `GEMINI_API_KEY`.
 4. Deploy, ופותחים את הכתובת שקיבלת. השאלון מחכה שם.

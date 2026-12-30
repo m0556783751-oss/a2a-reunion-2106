@@ -10,6 +10,25 @@ import rules
 CLAUDE = os.environ.get("AGENT_MODEL", "claude-haiku-5-5")
 GEMINI = os.environ.get("AGENT_MODEL", "gemini-3.8-flash,gemini-3.5-flash-lite").split(",")   # the second one takes over when the first has no quota left
 
+OPENAI = os.environ.get("AGENT_MODEL", "gpt-6.1-terra,gpt-6-luna").split(",")   # the second one takes over when the first does not answer
+
+
+def ask_openai(system, user):
+    import httpx
+    for i, model in enumerate(OPENAI, 1):
+        try:
+            r = httpx.post("https://api.openai.com/v1/chat/completions", timeout=15,
+                           headers={"Authorization": f"Bearer {os.environ['OPENAI_API_KEY'].strip()}"},
+                           json={"model": model.strip(), "reasoning_effort": "low", "max_completion_tokens": 4000,
+                                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
+            r.raise_for_status()
+            text = r.json()["choices"][0]["message"]["content"]
+            if not text: raise ValueError("empty answer")
+            return text
+        except Exception as e:
+            print(f"OpenAI {model} failed: {type(e).__name__}: {e}")
+            if i == len(OPENAI): raise
+
 
 def ask_claude(system, user):
     import anthropic
@@ -35,7 +54,9 @@ def ask_gemini(system, user):
 
 def ask_llm(system, user):
     """Send a prompt, get parsed JSON back. Uses the key you put in Vercel. For another LLM provider, change only this function."""
-    text = (ask_claude if os.environ.get("ANTHROPIC_API_KEY") or not os.environ.get("GEMINI_API_KEY") else ask_gemini)(system, user)
+    ask = (ask_openai if os.environ.get("OPENAI_API_KEY") else
+           ask_gemini if os.environ.get("GEMINI_API_KEY") and not os.environ.get("ANTHROPIC_API_KEY") else ask_claude)
+    text = ask(system, user)
     start = min(i for i in (text.find("["), text.find("{")) if i >= 0)
     return json.JSONDecoder().raw_decode(text[start:])[0]
 
