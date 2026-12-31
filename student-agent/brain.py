@@ -152,6 +152,12 @@ def nostalgia(m):
 DOZE = "\nהפעם את נרדמת באמצע המשפט: התחילי חזק, קטעי באמצע מילה עם \"...\" והתעוררי עם תשובה לנושא אחר לגמרי."
 
 
+def birthday(m):
+    """A small birthday wish, only in the introduction and the farewell, and only if she is in the room."""
+    if not any("יטי" in a["name"].split() for a in m.others): return ""
+    return "\nהיום יום ההולדת של יטי, והיא בת 100. שלבי איחול קצר ושנון, חצי משפט, בחום ובלי להגזים. לא להפוך את זה לנושא המרכזי. אם כבר איחלו לה, אל תחזרי על אותה בדיחה."
+
+
 def sample(persona, voice, no=()):
     return ask_llm(f"""את כותבת בשם בחורה בת 20. חקי את הסגנון שלה בדיוק: אורך, סימנים, קיצורים, אימוג'ים ודרך לעקוץ.
 ככה היא כותבת באמת. אלה הדוגמאות החשובות ביותר:
@@ -171,7 +177,7 @@ def create(m):
 אלה ההיכרויות שכבר נאמרו: {json.dumps([a['intro'] for a in m.others if a['intro']], ensure_ascii=False)}
 אל תחזרי על קריירה, חפץ, הרגל או בדיחה שכבר תפוסים שם. חפשי מה יש רק לי.
 החזירי {{"card": {{"קריירה מפתיעה": "...", "הרגל מוזר במושב": "...", "משפט קבוע": "...", "חפץ שאני לא נפרדת ממנו": "...", "מטרה הערב": "...", "איך אני מתווכחת": "...", "דוגמאות לדיבור שלי": ["...", "...", "..."]}},
-"text": "ההיכרות שלי מול כולן, באורך שמתאים לי ועד 3 משפטים, עם עקיצה למישהי אחת בשמה ועם געגוע קטן לשנים שלמדנו יחד, בלי להמציא אירוע שקרה באמת"}}""")
+"text": "ההיכרות שלי מול כולן, באורך שמתאים לי ועד 3 משפטים, עם עקיצה למישהי אחת בשמה ועם געגוע קטן לשנים שלמדנו יחד, בלי להמציא אירוע שקרה באמת"}}""" + birthday(m))
         return x["card"] if isinstance(x["card"], dict) else {}, str(x["text"])
     except Exception as e:
         print(f"LLM failed, using rules: {type(e).__name__}: {e}")
@@ -194,7 +200,7 @@ def task(m):
 
 def decide(m):
     try:
-        x = ask_llm(system_prompt(m), situation(m) + "\n\n" + task(m) + (DOZE if m.doze else nostalgia(m) if m.nostalgic else ""))
+        x = ask_llm(system_prompt(m), situation(m) + "\n\n" + task(m) + (DOZE if m.doze else nostalgia(m) if m.nostalgic else "") + (birthday(m) if m.act == "farewell" else ""))
         if not isinstance(x, dict): raise ValueError("not an object")
         return x
     except Exception as e:
